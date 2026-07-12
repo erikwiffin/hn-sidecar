@@ -1,0 +1,59 @@
+body {
+    background-color: rgb(246, 246, 246);
+    margin: 0;
+}
+
+.title {
+    font-size: 16pt;
+    font-family: 'Georgia';
+}
+.comment, td {
+    font-size: 14pt;
+    line-height: 1.4em;
+    font-family: 'Georgia';
+}
+.comment .c00 {
+    color: #333;
+}
+
+#hnmain {
+    width: 100%;
+    background-color: rgb(246, 246, 246);
+}
+
+#hnmain td[bgcolor="#ff6600"] {
+    background-color: #DDD;
+}
+
+#hnmain .fatitem {
+    max-width: 700px;
+    width: -webkit-fill-available;
+    margin: 0 auto;
+}
+
+#hnmain .comment-tree {
+    max-width: 700px;
+    margin: 0 auto;
+}
+
+#hnmain .comment-tree .ind {
+    padding: 27px 0 33px;
+    background: repeating-linear-gradient(90deg,
+        rgba(153, 153, 153, 0) 0px,
+        rgba(153, 153, 153, 0) 23px,
+        rgba(153, 153, 153, 0.25) 23px,
+        rgba(153, 153, 153, 0.25) 26px,
+        rgba(153, 153, 153, 0) 26px,
+        rgba(153, 153, 153, 0) 40px);
+    background-origin: content-box;
+    background-clip: content-box;
+}
+
+/* Follow/unfollow toggle injected by HN Sidecar. */
+.hnsc-follow {
+    cursor: pointer;
+}
+.hnsc-follow[data-following="1"] {
+    font-weight: bold;
+    color: #ff6600;
+}
