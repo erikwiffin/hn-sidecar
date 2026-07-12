@@ -1,0 +1,16 @@
+{
+  "trailingComma": "all",
+  "semi": true,
+  "tabWidth": 2,
+  "printWidth": 100,
+  "plugins": ["@trivago/prettier-plugin-sort-imports"],
+  "importOrder": [
+    "<THIRD_PARTY_MODULES>",
+    "^@/(.*)$",
+    "^@assets/(?!.*\\.(css|png|svg|jpg|jpeg|gif|ico|webp)$)",
+    "^[./](?!.*\\.(css|png|svg|jpg|jpeg|gif|ico|webp)$)",
+    "^([./]|@assets)"
+  ],
+  "importOrderSeparation": true,
+  "importOrderSortSpecifiers": true
+}

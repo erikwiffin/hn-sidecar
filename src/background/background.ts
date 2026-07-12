@@ -1,23 +1,24 @@
 // Service worker (Manifest V3). Owns the RxDB/Dexie database and is the single
 // source of truth. The content script and side panel talk to it via messages.
+import type { Subscription } from "rxjs";
 
-import type { Subscription } from 'rxjs';
-import { getDB, resetDB, type HnDatabase } from '../db/database';
-import { SETTINGS_ID, type Settings } from '../db/schemas';
-import { fetchItem, toSnippet } from '../hn-api';
+import { fetchItem, toSnippet } from "@/shared/hn-api";
 import {
-  SIDEPANEL_PORT,
-  type RuntimeRequest,
-  type QueryFollowedResponse,
-  type ToggleFollowResponse,
+  type FollowMeta,
   type PanelMessage,
   type PanelPush,
-  type FollowMeta,
-} from '../messages';
+  type QueryFollowedResponse,
+  type RuntimeRequest,
+  SIDEPANEL_PORT,
+  type ToggleFollowResponse,
+} from "@/shared/messages";
+import { SETTINGS_ID, type Settings } from "@/shared/schemas";
 
-const LOG = '[HN Sidecar]';
-const POLL_ALARM = 'hn-poll';
-const BADGE_COLOR = '#ff6600';
+import { type HnDatabase, getDB, resetDB } from "./db/database";
+
+const LOG = "[HN Sidecar]";
+const POLL_ALARM = "hn-poll";
+const BADGE_COLOR = "#ff6600";
 const DEFAULT_POLL_MINUTES = 15;
 
 // --- Settings ---------------------------------------------------------------
@@ -27,7 +28,7 @@ async function getSettings(db: HnDatabase): Promise<Settings> {
   if (existing) return existing.toJSON() as Settings;
   const seed: Settings = {
     id: SETTINGS_ID,
-    hnUsername: '',
+    hnUsername: "",
     pollIntervalMinutes: DEFAULT_POLL_MINUTES,
   };
   await db.settings.insert(seed);
@@ -36,7 +37,7 @@ async function getSettings(db: HnDatabase): Promise<Settings> {
 
 async function saveSettings(
   db: HnDatabase,
-  patch: Partial<Omit<Settings, 'id'>>,
+  patch: Partial<Omit<Settings, "id">>,
 ): Promise<Settings> {
   const current = await getSettings(db);
   const next: Settings = { ...current, ...patch, id: SETTINGS_ID };
@@ -61,7 +62,7 @@ async function scheduleAlarm(minutes: number) {
 async function setBadge(count: number) {
   await chrome.action.setBadgeBackgroundColor({ color: BADGE_COLOR });
   await chrome.action.setBadgeText({
-    text: count > 0 ? String(Math.min(count, 999)) : '',
+    text: count > 0 ? String(Math.min(count, 999)) : "",
   });
 }
 
@@ -69,11 +70,9 @@ let badgeSub: Subscription | null = null;
 async function watchBadge() {
   if (badgeSub) return;
   const db = await getDB();
-  badgeSub = db.updates
-    .count({ selector: { read: false } })
-    .$.subscribe((count) => {
-      void setBadge(count);
-    });
+  badgeSub = db.updates.count({ selector: { read: false } }).$.subscribe((count) => {
+    void setBadge(count);
+  });
 }
 
 // --- Follow / unfollow ------------------------------------------------------
@@ -95,8 +94,8 @@ async function toggleFollow(id: string, meta: FollowMeta): Promise<boolean> {
   await db.follows.insert({
     id,
     type: meta.type,
-    by: meta.by || item?.by || '',
-    snippet: meta.snippet || toSnippet(item?.title ?? item?.text) || '',
+    by: meta.by || item?.by || "",
+    snippet: meta.snippet || toSnippet(item?.title ?? item?.text) || "",
     followedAt: Date.now(),
     lastKnownKids: kids,
     lastKnownDescendants: item?.descendants ?? 0,
@@ -133,7 +132,7 @@ async function poll() {
         await db.updates.insert({
           id: kidId,
           followId: follow.id,
-          by: child.by ?? '',
+          by: child.by ?? "",
           textSnippet: toSnippet(child.text),
           time: child.time ?? 0,
           read: false,
@@ -169,48 +168,48 @@ function handlePanelPort(port: chrome.runtime.Port) {
   const start = async () => {
     const db = await getDB();
     subs.push(
-      db.follows.find().$.subscribe((docs) =>
-        send({ type: 'FOLLOWS', items: docs.map((d) => d.toJSON() as never) }),
-      ),
+      db.follows
+        .find()
+        .$.subscribe((docs) =>
+          send({ type: "FOLLOWS", items: docs.map((d) => d.toJSON() as never) }),
+        ),
     );
     subs.push(
       db.updates
-        .find({ sort: [{ createdAt: 'desc' }] })
+        .find({ sort: [{ createdAt: "desc" }] })
         .$.subscribe((docs) =>
-          send({ type: 'UPDATES', items: docs.map((d) => d.toJSON() as never) }),
+          send({ type: "UPDATES", items: docs.map((d) => d.toJSON() as never) }),
         ),
     );
-    send({ type: 'SETTINGS', settings: await getSettings(db) });
+    send({ type: "SETTINGS", settings: await getSettings(db) });
   };
 
   port.onMessage.addListener((raw: PanelMessage) => {
     void (async () => {
       const db = await getDB();
       switch (raw.type) {
-        case 'SUBSCRIBE':
+        case "SUBSCRIBE":
           await start();
           break;
-        case 'MARK_READ':
-        case 'MARK_UNREAD': {
-          const read = raw.type === 'MARK_READ';
-          await db.updates
-            .find({ selector: { id: { $in: raw.ids } } })
-            .update({ $set: { read } });
+        case "MARK_READ":
+        case "MARK_UNREAD": {
+          const read = raw.type === "MARK_READ";
+          await db.updates.find({ selector: { id: { $in: raw.ids } } }).update({ $set: { read } });
           break;
         }
-        case 'UNFOLLOW': {
+        case "UNFOLLOW": {
           const doc = await db.follows.findOne(raw.id).exec();
           if (doc) await doc.remove();
           await db.updates.find({ selector: { followId: raw.id } }).remove();
           break;
         }
-        case 'GET_SETTINGS':
-          send({ type: 'SETTINGS', settings: await getSettings(db) });
+        case "GET_SETTINGS":
+          send({ type: "SETTINGS", settings: await getSettings(db) });
           break;
-        case 'SET_SETTINGS':
-          send({ type: 'SETTINGS', settings: await saveSettings(db, raw.settings) });
+        case "SET_SETTINGS":
+          send({ type: "SETTINGS", settings: await saveSettings(db, raw.settings) });
           break;
-        case 'RESET_DB':
+        case "RESET_DB":
           subs.forEach((s) => s.unsubscribe());
           subs.length = 0;
           if (badgeSub) {
@@ -222,7 +221,7 @@ function handlePanelPort(port: chrome.runtime.Port) {
           await watchBadge();
           await start();
           break;
-        case 'POLL_NOW':
+        case "POLL_NOW":
           await poll();
           break;
       }
@@ -250,9 +249,7 @@ chrome.runtime.onInstalled.addListener(() => {
 });
 
 // Ensure the icon opens the panel even on a plain worker restart.
-void chrome.sidePanel
-  .setPanelBehavior({ openPanelOnActionClick: true })
-  .catch(() => {});
+void chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
 
 chrome.runtime.onConnect.addListener((port) => {
   if (port.name === SIDEPANEL_PORT) handlePanelPort(port);
@@ -261,13 +258,11 @@ chrome.runtime.onConnect.addListener((port) => {
 chrome.runtime.onMessage.addListener((message: RuntimeRequest, _sender, sendResponse) => {
   void (async () => {
     const db = await getDB();
-    if (message?.type === 'QUERY_FOLLOWED') {
-      const docs = await db.follows
-        .find({ selector: { id: { $in: message.ids } } })
-        .exec();
+    if (message?.type === "QUERY_FOLLOWED") {
+      const docs = await db.follows.find({ selector: { id: { $in: message.ids } } }).exec();
       const res: QueryFollowedResponse = { followed: docs.map((d) => d.id) };
       sendResponse(res);
-    } else if (message?.type === 'TOGGLE_FOLLOW') {
+    } else if (message?.type === "TOGGLE_FOLLOW") {
       const following = await toggleFollow(message.id, message.meta);
       const res: ToggleFollowResponse = { following };
       sendResponse(res);

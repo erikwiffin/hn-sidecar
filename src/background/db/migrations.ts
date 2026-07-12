@@ -1,4 +1,4 @@
-import type { MigrationStrategies } from 'rxdb/plugins/core';
+import type { MigrationStrategies } from "rxdb/plugins/core";
 
 /**
  * Schema migrations, keyed by the *target* schema version. Each strategy runs

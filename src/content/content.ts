@@ -1,14 +1,13 @@
 // Content script for news.ycombinator.com. Injects a follow/unfollow toggle
 // onto each story and comment. HN is server-rendered multipage, so this runs
 // fresh on every page load — no MutationObserver needed.
-
 import type {
   FollowMeta,
   QueryFollowedRequest,
   QueryFollowedResponse,
   ToggleFollowRequest,
   ToggleFollowResponse,
-} from '../messages';
+} from "@/shared/messages";
 
 (function () {
   const w = window as Window & { __hnSidecarInjected?: boolean };
@@ -21,7 +20,7 @@ import type {
     link: HTMLAnchorElement;
   }
 
-  const CLASS = 'hnsc-follow';
+  const CLASS = "hnsc-follow";
 
   function idFromRow(row: HTMLElement): string | null {
     if (row.id && /^\d+$/.test(row.id)) return row.id;
@@ -34,44 +33,44 @@ import type {
   }
 
   function text(el: Element | null | undefined, max = 140): string {
-    const t = (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
-    return t.length > max ? t.slice(0, max - 1) + '…' : t;
+    const t = (el?.textContent ?? "").replace(/\s+/g, " ").trim();
+    return t.length > max ? t.slice(0, max - 1) + "…" : t;
   }
 
   function makeLink(): HTMLAnchorElement {
-    const a = document.createElement('a');
+    const a = document.createElement("a");
     a.className = CLASS;
-    a.href = '#';
-    a.textContent = '…';
-    a.style.cursor = 'pointer';
+    a.href = "#";
+    a.textContent = "…";
+    a.style.cursor = "pointer";
     return a;
   }
 
   /** Append " | <link>" into an existing separated line (subtext / comhead). */
   function appendToLine(line: Element, link: HTMLAnchorElement) {
-    line.appendChild(document.createTextNode(' | '));
+    line.appendChild(document.createTextNode(" | "));
     line.appendChild(link);
   }
 
   const targets: Target[] = [];
 
   function collect() {
-    const rows = document.querySelectorAll<HTMLElement>('tr.athing');
+    const rows = document.querySelectorAll<HTMLElement>("tr.athing");
     rows.forEach((row) => {
       const id = idFromRow(row);
       if (!id) return;
       if (row.querySelector(`.${CLASS}`)) return;
 
-      const isComment = row.classList.contains('comtr');
+      const isComment = row.classList.contains("comtr");
       const link = makeLink();
 
       if (isComment) {
-        const comhead = row.querySelector('.comhead');
+        const comhead = row.querySelector(".comhead");
         if (!comhead) return;
         const meta: FollowMeta = {
-          type: 'comment',
-          by: text(comhead.querySelector('.hnuser')),
-          snippet: text(row.querySelector('.commtext')),
+          type: "comment",
+          by: text(comhead.querySelector(".hnuser")),
+          snippet: text(row.querySelector(".commtext")),
         };
         appendToLine(comhead, link);
         targets.push({ id, meta, link });
@@ -79,21 +78,18 @@ import type {
         // Story: metadata lives in the following sibling row's subtext.
         const subRow = row.nextElementSibling as HTMLElement | null;
         const line =
-          subRow?.querySelector('td.subtext .subline') ??
-          subRow?.querySelector('td.subtext');
+          subRow?.querySelector("td.subtext .subline") ?? subRow?.querySelector("td.subtext");
         if (!line) return;
         const meta: FollowMeta = {
-          type: 'story',
-          by: text(subRow?.querySelector('.hnuser')),
-          snippet: text(
-            row.querySelector('.titleline a') ?? row.querySelector('.storylink'),
-          ),
+          type: "story",
+          by: text(subRow?.querySelector(".hnuser")),
+          snippet: text(row.querySelector(".titleline a") ?? row.querySelector(".storylink")),
         };
         appendToLine(line, link);
         targets.push({ id, meta, link });
       }
 
-      link.addEventListener('click', (e) => {
+      link.addEventListener("click", (e) => {
         e.preventDefault();
         void onToggle(id);
       });
@@ -101,15 +97,15 @@ import type {
   }
 
   function render(link: HTMLAnchorElement, following: boolean) {
-    link.textContent = following ? 'unfollow' : 'follow';
-    link.dataset.following = following ? '1' : '0';
+    link.textContent = following ? "unfollow" : "follow";
+    link.dataset.following = following ? "1" : "0";
   }
 
   async function onToggle(id: string) {
     const t = targets.find((x) => x.id === id);
     if (!t) return;
-    t.link.textContent = '…';
-    const req: ToggleFollowRequest = { type: 'TOGGLE_FOLLOW', id, meta: t.meta };
+    t.link.textContent = "…";
+    const req: ToggleFollowRequest = { type: "TOGGLE_FOLLOW", id, meta: t.meta };
     const res = (await chrome.runtime.sendMessage(req)) as ToggleFollowResponse;
     render(t.link, !!res?.following);
   }
@@ -117,7 +113,7 @@ import type {
   async function syncLabels() {
     const ids = [...new Set(targets.map((t) => t.id))];
     if (ids.length === 0) return;
-    const req: QueryFollowedRequest = { type: 'QUERY_FOLLOWED', ids };
+    const req: QueryFollowedRequest = { type: "QUERY_FOLLOWED", ids };
     const res = (await chrome.runtime.sendMessage(req)) as QueryFollowedResponse;
     const followed = new Set(res?.followed ?? []);
     targets.forEach((t) => render(t.link, followed.has(t.id)));

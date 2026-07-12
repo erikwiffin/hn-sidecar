@@ -1,10 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Follow, Update, Settings } from '../db/schemas';
-import {
-  SIDEPANEL_PORT,
-  type PanelMessage,
-  type PanelPush,
-} from '../messages';
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import { type PanelMessage, type PanelPush, SIDEPANEL_PORT } from "@/shared/messages";
+import type { Follow, Settings, Update } from "@/shared/schemas";
 
 export interface PanelState {
   follows: Follow[];
@@ -13,7 +10,7 @@ export interface PanelState {
   markRead: (ids: string[]) => void;
   markUnread: (ids: string[]) => void;
   unfollow: (id: string) => void;
-  saveSettings: (settings: Partial<Omit<Settings, 'id'>>) => void;
+  saveSettings: (settings: Partial<Omit<Settings, "id">>) => void;
   resetDb: () => void;
   pollNow: () => void;
 }
@@ -31,16 +28,16 @@ export function usePort(): PanelState {
       const port = chrome.runtime.connect({ name: SIDEPANEL_PORT });
       portRef.current = port;
       port.onMessage.addListener((msg: PanelPush) => {
-        if (msg.type === 'FOLLOWS') setFollows(msg.items);
-        else if (msg.type === 'UPDATES') setUpdates(msg.items);
-        else if (msg.type === 'SETTINGS') setSettings(msg.settings);
+        if (msg.type === "FOLLOWS") setFollows(msg.items);
+        else if (msg.type === "UPDATES") setUpdates(msg.items);
+        else if (msg.type === "SETTINGS") setSettings(msg.settings);
       });
       port.onDisconnect.addListener(() => {
         portRef.current = null;
         // The MV3 service worker sleeps; reconnect to wake it and resubscribe.
         if (!closed) setTimeout(connect, 500);
       });
-      port.postMessage({ type: 'SUBSCRIBE' } satisfies PanelMessage);
+      port.postMessage({ type: "SUBSCRIBE" } satisfies PanelMessage);
     };
 
     connect();
@@ -58,11 +55,11 @@ export function usePort(): PanelState {
     follows,
     updates,
     settings,
-    markRead: (ids) => post({ type: 'MARK_READ', ids }),
-    markUnread: (ids) => post({ type: 'MARK_UNREAD', ids }),
-    unfollow: (id) => post({ type: 'UNFOLLOW', id }),
-    saveSettings: (s) => post({ type: 'SET_SETTINGS', settings: s }),
-    resetDb: () => post({ type: 'RESET_DB' }),
-    pollNow: () => post({ type: 'POLL_NOW' }),
+    markRead: (ids) => post({ type: "MARK_READ", ids }),
+    markUnread: (ids) => post({ type: "MARK_UNREAD", ids }),
+    unfollow: (id) => post({ type: "UNFOLLOW", id }),
+    saveSettings: (s) => post({ type: "SET_SETTINGS", settings: s }),
+    resetDb: () => post({ type: "RESET_DB" }),
+    pollNow: () => post({ type: "POLL_NOW" }),
   };
 }

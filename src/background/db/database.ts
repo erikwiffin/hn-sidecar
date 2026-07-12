@@ -1,29 +1,27 @@
 import {
-  createRxDatabase,
-  addRxPlugin,
-  type RxDatabase,
   type RxCollection,
-} from 'rxdb/plugins/core';
-import { getRxStorageDexie } from 'rxdb/plugins/storage-dexie';
-import { wrappedValidateAjvStorage } from 'rxdb/plugins/validate-ajv';
-import { RxDBMigrationSchemaPlugin } from 'rxdb/plugins/migration-schema';
-import { RxDBQueryBuilderPlugin } from 'rxdb/plugins/query-builder';
-import { RxDBUpdatePlugin } from 'rxdb/plugins/update';
-import { RxDBDevModePlugin } from 'rxdb/plugins/dev-mode';
-import type { RxStorage } from 'rxdb/plugins/core';
+  type RxDatabase,
+  addRxPlugin,
+  createRxDatabase,
+} from "rxdb/plugins/core";
+import type { RxStorage } from "rxdb/plugins/core";
+import { RxDBDevModePlugin } from "rxdb/plugins/dev-mode";
+import { RxDBMigrationSchemaPlugin } from "rxdb/plugins/migration-schema";
+import { RxDBQueryBuilderPlugin } from "rxdb/plugins/query-builder";
+import { getRxStorageDexie } from "rxdb/plugins/storage-dexie";
+import { RxDBUpdatePlugin } from "rxdb/plugins/update";
+import { wrappedValidateAjvStorage } from "rxdb/plugins/validate-ajv";
+
 import {
-  followSchema,
-  updateSchema,
-  settingsSchema,
   type Follow,
-  type Update,
   type Settings,
-} from './schemas';
-import {
-  followMigrations,
-  updateMigrations,
-  settingsMigrations,
-} from './migrations';
+  type Update,
+  followSchema,
+  settingsSchema,
+  updateSchema,
+} from "@/shared/schemas";
+
+import { followMigrations, settingsMigrations, updateMigrations } from "./migrations";
 
 export type FollowCollection = RxCollection<Follow>;
 export type UpdateCollection = RxCollection<Update>;
@@ -37,10 +35,10 @@ export interface HnCollections {
 
 export type HnDatabase = RxDatabase<HnCollections>;
 
-export const DB_NAME = 'hnsidecar';
+export const DB_NAME = "hnsidecar";
 
 // Dev builds run the dev-mode plugin, which validates correct RxDB usage.
-const DEV = import.meta.env.MODE !== 'production';
+const DEV = import.meta.env.MODE !== "production";
 
 let pluginsRegistered = false;
 function registerPlugins() {
