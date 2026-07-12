@@ -26,18 +26,24 @@ Clicking the toolbar icon opens the side panel directly — there is no popup.
 ## How it works
 
 - **Service worker** (`src/background/background.ts`) owns the single
-  RxDB + Dexie database (`src/db/`), polls the
+  RxDB + Dexie database (`src/background/db/`), polls the
   [HN Firebase API](https://github.com/HackerNews/API) on a `chrome.alarms`
   schedule, records new replies, and maintains the unread badge.
 - **Content script** (`src/content/content.ts`) injects the follow links and
   talks to the service worker via `chrome.runtime` messages
-  (`src/messages.ts`).
+  (`src/shared/messages.ts`).
 - **Side panel** (`src/sidepanel/`) is a React app that connects to the service
   worker over a long-lived port and renders live updates.
 
+The code is split into four trees — `background`, `content`, `sidepanel`, and
+`shared` — where `shared` (the message contract, schemas, and HN API client) is
+a dependency-free leaf and each of the other three may import only from itself
+and `shared`. These boundaries are enforced by `eslint-plugin-boundaries` in
+`eslint.config.js`.
+
 Data is stored with [RxDB](https://rxdb.info/) using the Dexie (IndexedDB)
-storage adapter. Schema versions and `migrationStrategies` live in
-`src/db/schemas.ts` and `src/db/migrations.ts`.
+storage adapter. Schema versions live in `src/shared/schemas.ts` and their
+`migrationStrategies` in `src/background/db/migrations.ts`.
 
 ## Requirements
 
@@ -73,24 +79,32 @@ npm run build
 hn-sidecar/
 ├── manifest.json              # MV3 manifest (source of truth for CRXJS)
 ├── vite.config.ts             # Vite + CRXJS + Tailwind v4
+├── eslint.config.js           # Flat config; enforces src/ folder boundaries
+├── scripts/
+│   └── generate-icons.mjs     # Regenerates public/icon*.png
 ├── src/
-│   ├── background/
-│   │   └── background.ts       # Service worker: DB owner, poller, badge, router
+│   ├── background/            # Service worker tree
+│   │   ├── background.ts       # DB owner, poller, badge, message router
+│   │   └── db/
+│   │       ├── database.ts     # RxDB database (Dexie storage)
+│   │       └── migrations.ts   # Migration strategies (tracked in git)
 │   ├── content/
 │   │   ├── content.ts          # Follow/unfollow injection on HN
 │   │   └── hn.css              # Custom HN stylesheet
-│   ├── db/
-│   │   ├── database.ts         # RxDB database (Dexie storage)
+│   ├── shared/               # Dependency-free leaf, importable by any tree
 │   │   ├── schemas.ts          # Collection schemas + types
-│   │   └── migrations.ts       # Migration strategies (tracked in git)
-│   ├── sidepanel/
-│   │   ├── sidepanel.html      # Side panel entry
-│   │   ├── sidepanel.tsx       # Mount
-│   │   ├── App.tsx             # Updates / Following / Settings UI
-│   │   ├── usePort.ts          # Side-panel ↔ service-worker port hook
-│   │   └── sidepanel.css       # Tailwind v4 + DaisyUI
-│   ├── hn-api.ts               # HN Firebase API client
-│   └── messages.ts             # Shared message contract
+│   │   ├── hn-api.ts           # HN Firebase API client
+│   │   └── messages.ts         # Shared message contract
+│   └── sidepanel/            # React app
+│       ├── sidepanel.html      # Side panel entry
+│       ├── sidepanel.tsx       # Mount
+│       ├── App.tsx             # Tab shell (Updates / Following / Settings)
+│       ├── components/         # UpdatesView, FollowsView, SettingsView
+│       ├── hooks/
+│       │   └── usePort.ts      # Side-panel ↔ service-worker port hook
+│       ├── lib/
+│       │   └── format.ts       # Formatting helpers
+│       └── sidepanel.css       # Tailwind v4 + DaisyUI
 └── public/                    # Icons
 ```
 
