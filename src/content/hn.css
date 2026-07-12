@@ -4,13 +4,14 @@ body {
 }
 
 .title {
-    font-size: 16pt;
-    font-family: 'Georgia';
+    font-size: 16pt !important;
+    font-family: 'Georgia' !important;
 }
-.comment, td {
-    font-size: 14pt;
-    line-height: 1.4em;
-    font-family: 'Georgia';
+.comment,
+.toptext {
+    font-size: 14pt !important;
+    line-height: 1.4em !important;
+    font-family: 'Georgia' !important;
 }
 .comment .c00 {
     color: #333;
