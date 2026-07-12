@@ -81,6 +81,13 @@ export function UpdatesView({
                     )}
                     <span className="font-medium">{u.by || "unknown"}</span>
                     <span className="opacity-60">{relTime(u.time)}</span>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-xs"
+                      onClick={() => onToggleRead(u)}
+                    >
+                      {u.read ? "Mark unread" : "Mark read"}
+                    </button>
                   </div>
                   <a
                     href={itemUrl(u.id)}
@@ -91,15 +98,6 @@ export function UpdatesView({
                   >
                     {u.textSnippet || "(no text)"}
                   </a>
-                  <div>
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-xs"
-                      onClick={() => onToggleRead(u)}
-                    >
-                      {u.read ? "Mark unread" : "Mark read"}
-                    </button>
-                  </div>
                 </li>
               ))}
             </ul>
